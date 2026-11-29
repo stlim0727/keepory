@@ -1,0 +1,10 @@
+[
+  {
+    "language": "en-US",
+    "text": "- Fixed an issue that blocked image pasting when clipboard text exceeded the caption limit. The image now pastes with a blank caption, and Keepory explains why."
+  },
+  {
+    "language": "ko-KR",
+    "text": "- 클립보드 텍스트가 이미지 설명 길이 제한을 초과하면 이미지 붙여넣기가 실패하던 문제를 수정했습니다. 이제 이미지가 붙여넣어지며, 설명이 비어 있는 이유를 안내합니다."
+  }
+]
