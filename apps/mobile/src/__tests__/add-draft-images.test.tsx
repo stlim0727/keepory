@@ -68,12 +68,13 @@ it('replacement releases previous image while successful completion releases the
  await unmount();
  expect(mockRelease).toHaveBeenCalledTimes(2);
 });
-it('disposes rejected oversized images and late image-reader results without replacing the current draft', async () => {
+it('disposes a declined image with an omitted caption and late image-reader results', async () => {
  const source = image('active'); const oversized = image('oversized');
  const { result, unmount } = await renderHook(() => useAddDraft());
  await act(() => result.current.offer('caption', source));
  await act(() => result.current.offer('x'.repeat(10_001), oversized));
- expect(result.current.status).toBe('textTooLong');
+ expect(result.current.pending?.draft.image).toBe(oversized);
+ await act(() => result.current.keep());
  expect(result.current.draft.image).toBe(source);
  expect(mockRelease).toHaveBeenCalledWith(oversized);
  let resolve!: (value: SharedImage) => void;

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -262,13 +263,15 @@ export default function AddBookmarkScreen() {
     onChange={({ value, format: nextFormat }) => {
       if (!savingRef.current) { smart.update({ memo: value, format: nextFormat }); setError(null); }
     }} />;
+  const androidImagePasteFailed = Platform.OS === 'android' && mode === 'image' &&
+    (smart.status === 'imageMissing' || smart.status === 'denied');
   const statusText = smart.status ? (
     <Text
       accessibilityRole={smart.status === 'denied' || smart.status === 'empty' || smart.status === 'imageMissing' || smart.status === 'textTooLong' ? 'alert' : 'text'}
       accessibilityLiveRegion="polite"
       style={{ color: palette.textSecondary, fontSize: 13 }}
     >
-      {t(`add.clipboard.${smart.status}`)}
+      {t(androidImagePasteFailed ? 'add.clipboard.androidImageUnavailable' : `add.clipboard.${smart.status}`)}
     </Text>
   ) : null;
   const content = <>

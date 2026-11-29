@@ -19,12 +19,12 @@ it.each(['note', 'link', 'image'] as const)('accepts exactly 10,000 memo charact
   expect(hook.result.current.status).toBe('ready');
 });
 
-it.each(['note', 'link', 'image'] as const)('rejects 10,001 memo characters from clipboard for %s without replacing a draft', async (kind) => {
+it.each(['note', 'link'] as const)('rejects 10,001 memo characters from clipboard for %s without replacing a draft', async (kind) => {
   const hook = await renderHook(() => useAddDraft());
   await act(async () => hook.result.current.update({ url: 'https://original.com', title: 'Original', memo: 'Keep this' }));
   const original = hook.result.current.draft;
   const content = kind === 'link' ? `Title https://example.com\n${text}x` : `${text}x`;
-  mockReadClipboard.mockResolvedValue({ text: content, image: kind === 'image' ? image : undefined });
+  mockReadClipboard.mockResolvedValue({ text: content });
   await act(async () => hook.result.current.paste());
   expect(hook.result.current.status).toBe('textTooLong');
   expect(hook.result.current.pending).toBeNull();
@@ -54,19 +54,22 @@ it.each([MAX_ADD_MEMO_LENGTH, MAX_ADD_MEMO_LENGTH + 1])('validates image paste a
     expect(hook.result.current.draft).toMatchObject({ image, memo: text });
     expect(hook.result.current.status).toBe('ready');
   } else {
-    expect(hook.result.current.draft.memo).toBe('');
-    expect(hook.result.current.draft.image).toBeUndefined();
-    expect(hook.result.current.status).toBe('textTooLong');
+    expect(hook.result.current.draft).toMatchObject({ image, memo: '' });
+    expect(hook.result.current.status).toBe('captionOmitted');
     expect(hook.result.current.pending).toBeNull();
   }
 });
 
-it('keeps an existing image and caption when a new image has an oversized caption', async () => {
+it('asks before replacing an existing image with one whose caption was omitted', async () => {
   const hook = await renderHook(() => useAddDraft());
   await act(async () => hook.result.current.offer('Original caption', image));
   const original = hook.result.current.draft;
-  await act(async () => hook.result.current.receiveImage(async () => ({ ...image, uri: 'file:///new.png' }), `${text}x`));
+  const nextImage = { ...image, uri: 'file:///new.png' };
+  mockReadClipboard.mockResolvedValue({ text: `${text}x`, image: nextImage });
+  await act(async () => hook.result.current.paste());
   expect(hook.result.current.draft).toBe(original);
-  expect(hook.result.current.pending).toBeNull();
-  expect(hook.result.current.status).toBe('textTooLong');
+  expect(hook.result.current.pending?.draft).toMatchObject({ image: nextImage, memo: '' });
+  await act(async () => { hook.result.current.replace(); });
+  expect(hook.result.current.draft).toMatchObject({ image: nextImage, memo: '' });
+  expect(hook.result.current.status).toBe('captionOmitted');
 });
