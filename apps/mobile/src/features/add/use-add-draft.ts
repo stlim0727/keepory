@@ -4,6 +4,7 @@ import { detectMemoFormat } from '@/domain/memo-format';
 import type { SharedImage } from '@/domain/image-share';
 import { parseSmartInput } from '@/domain/smart-parse';
 import type { TextFormat } from '@/domain/types';
+import { trackBreadcrumb } from '@/observability/sentry';
 import { readSmartClipboard, releaseOwnedClipboardImage } from '@/share/smart-clipboard';
 
 export type AddMode = 'link' | 'note' | 'image';
@@ -75,9 +76,17 @@ export function useAddDraft(lockedMode: AddMode | null = null) {
     setStatus('reading'); setPending(null);
     try {
       const result = await readSmartClipboard();
+      trackBreadcrumb('clipboard', 'read completed', {
+        mode,
+        hasImage: Boolean(result.image),
+        hasText: Boolean(result.text.trim()),
+      });
       if (mounted.current && request === epoch.current) offer(result.text, result.image);
       else releaseOwnedClipboardImage(result.image);
-    } catch { if (mounted.current && request === epoch.current) setStatus('denied'); }
+    } catch {
+      trackBreadcrumb('clipboard', 'read failed', { mode });
+      if (mounted.current && request === epoch.current) setStatus('denied');
+    }
   }
   async function receiveImage(read: () => Promise<SharedImage>, text: string) {
     const request = ++epoch.current; setStatus('reading'); setPending(null);
