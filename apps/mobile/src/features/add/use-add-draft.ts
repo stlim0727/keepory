@@ -9,12 +9,13 @@ import { readSmartClipboard, releaseOwnedClipboardImage } from '@/share/smart-cl
 
 export type AddMode = 'link' | 'note' | 'image';
 export interface AddDraft { url: string; title: string; titleEdited?: boolean; memo: string; format: TextFormat; image?: SharedImage }
+type PasteCandidate = { mode: AddMode; draft: AddDraft; captionOmitted?: boolean };
 const empty = (): AddDraft => ({ url: '', title: '', memo: '', format: 'plain' });
 export function useAddDraft(lockedMode: AddMode | null = null) {
   const [mode, setMode] = useState<AddMode>('link');
   const [drafts, setDrafts] = useState<Record<AddMode, AddDraft>>({ link: empty(), note: empty(), image: empty() });
-  const [pending, setPending] = useState<{ mode: AddMode; draft: AddDraft } | null>(null);
-  const [status, setStatus] = useState<'reading' | 'empty' | 'denied' | 'imageMissing' | 'savePending' | 'textTooLong' | 'ready' | null>(null);
+  const [pending, setPending] = useState<PasteCandidate | null>(null);
+  const [status, setStatus] = useState<'reading' | 'empty' | 'denied' | 'imageMissing' | 'savePending' | 'textTooLong' | 'captionOmitted' | 'ready' | null>(null);
   const ownedCandidates = useRef(new Set<SharedImage>());
   const retained = useRef(new Map<SharedImage, number>());
   const activeImages = useRef(new Set<SharedImage>());
@@ -50,20 +51,24 @@ export function useAddDraft(lockedMode: AddMode | null = null) {
   function invalidate() { epoch.current++; setPending(null); setStatus(null); }
   function update(patch: Partial<AddDraft>) { invalidate(); setDrafts((prev) => ({ ...prev, [mode]: { ...prev[mode], ...patch } })); }
   function changeMode(next: AddMode) { if (lockedMode && next !== lockedMode) return; invalidate(); setMode(next); }
-  function apply(candidate: { mode: AddMode; draft: AddDraft }) {
+  function apply(candidate: PasteCandidate) {
     epoch.current++;
     setDrafts((prev) => ({ ...prev, [candidate.mode]: candidate.draft }));
-    setMode(candidate.mode); setPending(null); setStatus('ready');
+    setMode(candidate.mode); setPending(null); setStatus(candidate.captionOmitted ? 'captionOmitted' : 'ready');
   }
   function offer(text: string, image?: SharedImage) {
     if (image) ownedCandidates.current.add(image);
     invalidate();
     if (mode === 'image' && !image) { setStatus('imageMissing'); return; }
     if (!image && !text.trim()) { setStatus('empty'); return; }
-    const parsed = parseSmartInput(text);
-    const candidate = image
-      ? { mode: 'image' as const, draft: { ...empty(), image, memo: text } }
-      : { mode: parsed.mode, draft: { ...empty(), url: parsed.url, title: parsed.title, memo: parsed.notes } };
+    let candidate: PasteCandidate;
+    if (image) {
+      const captionOmitted = text.length > MAX_ADD_MEMO_LENGTH;
+      candidate = { mode: 'image', draft: { ...empty(), image, memo: captionOmitted ? '' : text }, captionOmitted };
+    } else {
+      const parsed = parseSmartInput(text);
+      candidate = { mode: parsed.mode, draft: { ...empty(), url: parsed.url, title: parsed.title, memo: parsed.notes } };
+    }
     const draftFormat = detectMemoFormat(candidate.draft.memo);
     candidate.draft.format = draftFormat;
     if (candidate.draft.memo.length > MAX_ADD_MEMO_LENGTH) { setStatus('textTooLong'); return; }

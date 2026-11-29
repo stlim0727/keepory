@@ -443,6 +443,7 @@ export const en = {
   'add.clipboard.imageMissing': 'Keepory couldn’t read an image from the clipboard. Copy the image again and tap Paste image from clipboard.',
   'add.clipboard.androidImageUnavailable': 'Keepory couldn’t read an image from the clipboard. Open the image in Photos or Gallery and share it to Keepory.',
   'add.clipboard.textTooLong': 'Paste was not applied. Notes and image captions must be 10,000 characters or fewer. Shorten the text and try again.',
+  'add.clipboard.captionOmitted': 'Image pasted. The clipboard text was left out because it exceeds the 10,000-character caption limit.',
   'add.clipboard.savePending': 'Retry saving this draft before changing its type.',
   'add.clipboard.ready': 'Clipboard content is ready to save.',
   'add.urlLabel': 'URL',

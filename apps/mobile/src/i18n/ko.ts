@@ -326,6 +326,7 @@ export const ko: Catalog = {
   'add.clipboard.imageMissing': 'Keepory가 클립보드에서 이미지를 읽지 못했어요. 이미지를 다시 복사한 뒤 클립보드에서 이미지 붙여넣기를 눌러 주세요.',
   'add.clipboard.androidImageUnavailable': 'Keepory가 클립보드에서 이미지를 읽지 못했어요. 사진이나 갤러리 앱에서 이미지를 열고 Keepory로 공유해 주세요.',
   'add.clipboard.textTooLong': '붙여넣기를 적용하지 않았어요. 메모와 이미지 설명은 10,000자 이하여야 해요. 텍스트를 줄이고 다시 시도하세요.',
+  'add.clipboard.captionOmitted': '이미지를 붙여넣었어요. 클립보드 텍스트는 이미지 설명 한도인 10,000자를 초과해 추가하지 않았어요.',
   'add.clipboard.savePending': '종류를 바꾸기 전에 이 내용을 다시 저장해 주세요.',
   'add.clipboard.ready': '클립보드 내용을 저장할 준비가 되었어요.',
   'add.urlLabel': 'URL',
