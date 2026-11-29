@@ -1,5 +1,6 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 const mockReadClipboard = jest.fn();
 const mockCopyImage = jest.fn(async (..._args: unknown[]) => 'file:///durable/image.png');
@@ -447,6 +448,19 @@ test('keyboard Next focuses the title after mounting collapsed link details and 
 
 describe('smart Add capture', () => {
   beforeEach(() => { fakeRepo.__reset([]); mockReadClipboard.mockReset(); mockCopyImage.mockReset(); mockCopyImage.mockResolvedValue('file:///durable/image.png'); });
+  it('offers Android sharing when the image paste action cannot read an image', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      mockReadClipboard.mockResolvedValue({ text: 'A caption without an image' });
+      const screen = await renderAddScreen();
+      await fireEvent.press(screen.getByTestId('add-mode-image'));
+      await fireEvent.press(screen.getByTestId('add-paste'));
+      const message = await screen.findByText(en['add.clipboard.androidImageUnavailable'] as string);
+      expect(message.props.accessibilityRole).toBe('alert');
+    } finally {
+      platform.restore();
+    }
+  });
   it('separates commerce text pasted into the URL and persists reviewed fields', async () => {
     const screen = await renderAddScreen();
     await fireEvent.changeText(screen.getByPlaceholderText('https://'), '[특가] 낫또 https://example.com/item?sku=42\n가격 6,990원');
