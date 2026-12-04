@@ -127,8 +127,8 @@ importers:
         specifier: ^1.4.1
         version: 1.4.1
       html2canvas-pro:
-        specifier: ^2.5.2
-        version: 2.5.2
+        specifier: ^2.6.6
+        version: 2.6.6
       htmlparser2:
         specifier: ^12.0.0
         version: 12.0.0
@@ -170,7 +170,7 @@ importers:
         version: 15.16.0(react-native@0.88.0-rc.3(@babel/core@7.29.16)(@react-native/metro-config@0.88.0-rc.4(@babel/core@7.29.16))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       react-native-view-shot:
         specifier: 6.1.0
-        version: 6.1.0(html2canvas-pro@2.5.2)(react-native@0.88.0-rc.3(@babel/core@7.29.16)(@react-native/metro-config@0.88.0-rc.4(@babel/core@7.29.16))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+        version: 6.1.0(html2canvas-pro@2.6.6)(react-native@0.88.0-rc.3(@babel/core@7.29.16)(@react-native/metro-config@0.88.0-rc.4(@babel/core@7.29.16))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       react-native-web:
         specifier: ~0.21.4
         version: 0.21.4(patch_hash=42c0ecfde3a564935bf83cf98d54297551d21cfb59db72d9424478a6ee1b4ecf)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3262,8 +3262,8 @@ packages:
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
 
-  html2canvas-pro@2.5.2:
-    resolution: {integrity: sha512-uka+0oVG/yB4B7U9M/+aJFF0aKZVmMWZKi4unemkQh537cLu3jXPvZtXakTuPl3taOI+O43RhuV6kn2igk1Z6g==}
+  html2canvas-pro@2.6.6:
+    resolution: {integrity: sha512-NW1h46+StCYjK/nw0NQknROR6SfYbOUOyK1DYODFeK6lHNZpIZp4bZYuVaBTEmG7nNcM7qmeixV4coFfrBjhMg==}
     engines: {node: '>=24.0.0'}
 
   html2canvas@1.4.1:
@@ -8688,7 +8688,7 @@ snapshots:
 
   html-escaper@2.0.2: {}
 
-  html2canvas-pro@2.5.2: {}
+  html2canvas-pro@2.6.6: {}
 
   html2canvas@1.4.1:
     dependencies:
@@ -10004,11 +10004,11 @@ snapshots:
       react: 19.3.1
       react-native: 0.88.0-rc.3(@babel/core@7.29.16)(@react-native/metro-config@0.88.0-rc.4(@babel/core@7.29.16))(@types/react@19.3.0)(react@19.3.1)
 
-  react-native-view-shot@6.1.0(html2canvas-pro@2.5.2)(react-native@0.88.0-rc.3(@babel/core@7.29.16)(@react-native/metro-config@0.88.0-rc.4(@babel/core@7.29.16))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1):
+  react-native-view-shot@6.1.0(html2canvas-pro@2.6.6)(react-native@0.88.0-rc.3(@babel/core@7.29.16)(@react-native/metro-config@0.88.0-rc.4(@babel/core@7.29.16))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
-      html2canvas-pro: 2.5.2
+      html2canvas-pro: 2.6.6
       react-native: 0.88.0-rc.3(@babel/core@7.29.16)(@react-native/metro-config@0.88.0-rc.4(@babel/core@7.29.16))(@types/react@19.3.0)(react@19.3.1)
 
   react-native-web@0.21.4(patch_hash=42c0ecfde3a564935bf83cf98d54297551d21cfb59db72d9424478a6ee1b4ecf)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
