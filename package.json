@@ -41,7 +41,7 @@
     "test:dependency-architecture": "node scripts/check-dependency-architecture.test.mjs"
   },
   "devDependencies": {
-    "@supabase/realtime-js": "^2.110.2",
+    "@supabase/realtime-js": "^2.120.0",
     "dependency-cruiser": "18.5.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
