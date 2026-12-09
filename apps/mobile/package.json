@@ -9,7 +9,7 @@
     "@supabase/realtime-js": "^2.110.2",
     "@zxing/text-encoding": "^0.9.0",
     "expo": "~58.1.0",
-    "expo-application": "~58.0.4",
+    "expo-application": "~58.1.2",
     "expo-build-properties": "~58.0.12",
     "expo-clipboard": "^58.0.3",
     "expo-constants": "~58.0.16",
