@@ -1,0 +1,10 @@
+[
+  {
+    "language": "en-US",
+    "text": "- Fixed TikTok and other expiring preview thumbnails disappearing after syncing or reloading. Keepory now automatically refreshes expired preview images."
+  },
+  {
+    "language": "ko-KR",
+    "text": "- 동기화하거나 다시 불러온 뒤 틱톡(TikTok) 등 만료되는 미리보기 썸네일이 사라지던 문제를 수정했습니다. 이제 만료된 미리보기 이미지를 자동으로 새로 불러옵니다."
+  }
+]
