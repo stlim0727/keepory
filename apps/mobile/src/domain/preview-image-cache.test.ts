@@ -8,10 +8,12 @@ import {
   clearPreviewImageFailed,
   didPreviewImageLoad,
   getPreviewImageFailuresVersion,
+  isExpiredSignedImageUrl,
   isPreviewImageFailed,
   markPreviewImageFailed,
   markPreviewImageLoaded,
   resetPreviewImageFailuresForTest,
+  shouldAutoRefreshPreviewImage,
   subscribePreviewImageFailures,
 } from './preview-image-cache.ts';
 
@@ -142,4 +144,71 @@ test('a successful decoded load restores the automatic retry budget', (t) => {
   markPreviewImageFailed(uri);
   t.mock.timers.tick(PREVIEW_IMAGE_RETRY_MS);
   assert.equal(isPreviewImageFailed(uri), false);
+});
+
+test('isExpiredSignedImageUrl detects expired TikTok, S3, and Meta CDN signatures', () => {
+  const nowMs = Date.UTC(2026, 11, 17, 8, 0, 0);
+  const pastSec = Math.floor((nowMs - 60_000) / 1000);
+  const futureSec = Math.floor((nowMs + 60_000) / 1000);
+
+  assert.equal(
+    isExpiredSignedImageUrl(`https://p16-sign.tiktokcdn-us.com/thumb.jpg?x-expires=${pastSec}&x-signature=abc`, nowMs),
+    true,
+  );
+  assert.equal(
+    isExpiredSignedImageUrl(`https://p16-sign.tiktokcdn-us.com/thumb.jpg?x-expires=${futureSec}&x-signature=abc`, nowMs),
+    false,
+  );
+  assert.equal(
+    isExpiredSignedImageUrl(`https://cdn.example.com/a.jpg?X-Amz-Date=20261217T070000Z&X-Amz-Expires=60`, nowMs),
+    true,
+  );
+  assert.equal(
+    isExpiredSignedImageUrl(`https://scontent.cdninstagram.com/v/t51.jpg?oe=${pastSec.toString(16)}`, nowMs),
+    true,
+  );
+  assert.equal(isExpiredSignedImageUrl('https://example.com/plain.jpg', nowMs), false);
+});
+
+test('shouldAutoRefreshPreviewImage targets TikTok and expired signed URLs, not image bookmarks or plain 404s', () => {
+  const nowMs = Date.UTC(2026, 11, 17, 8, 0, 0);
+  const pastSec = Math.floor((nowMs - 60_000) / 1000);
+  const tikTokThumb = 'https://p16-sign.tiktokcdn-us.com/thumb.jpg';
+
+  assert.equal(
+    shouldAutoRefreshPreviewImage(
+      { url: 'https://vt.tiktok.com/ZSJ1234/', content_type: 'url', preview_image_url: tikTokThumb },
+      tikTokThumb,
+      nowMs,
+    ),
+    true,
+  );
+  assert.equal(
+    shouldAutoRefreshPreviewImage(
+      {
+        url: 'https://www.instagram.com/p/abc/',
+        content_type: 'url',
+        preview_image_url: `https://scontent.cdninstagram.com/v/a.jpg?oe=${pastSec.toString(16)}`,
+      },
+      `https://scontent.cdninstagram.com/v/a.jpg?oe=${pastSec.toString(16)}`,
+      nowMs,
+    ),
+    true,
+  );
+  assert.equal(
+    shouldAutoRefreshPreviewImage(
+      { url: 'https://example.com/post', content_type: 'url', preview_image_url: 'https://example.com/404.jpg' },
+      'https://example.com/404.jpg',
+      nowMs,
+    ),
+    false,
+  );
+  assert.equal(
+    shouldAutoRefreshPreviewImage(
+      { url: 'https://vt.tiktok.com/ZSJ1234/', content_type: 'image', preview_image_url: tikTokThumb },
+      tikTokThumb,
+      nowMs,
+    ),
+    false,
+  );
 });

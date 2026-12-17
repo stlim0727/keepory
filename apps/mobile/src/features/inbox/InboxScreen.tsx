@@ -214,6 +214,7 @@ export default function InboxScreen() {
     deleteCollections,
     mergeCollections,
     refreshBookmarkPreview,
+    recoverExpiredPreviewImage,
   } = useBookmarks();
   const { show: showToast } = useCaptureToast();
   const [openingBookmarkId, setOpeningBookmarkId] = useState<string | null>(null);
@@ -2283,6 +2284,7 @@ export default function InboxScreen() {
           setOpeningBookmarkId,
           openingBookmarkId,
           markBookmarkAccessed,
+          recoverExpiredPreviewImage,
           searching,
           searchTerms,
           selectedIds,

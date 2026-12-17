@@ -7,7 +7,7 @@ import {
 import { enrichBookmark } from "@/domain/enrichment";
 import { isTransientNetworkError } from "@/domain/network-errors";
 import { checkYoutubeAvailability, isYoutubeAvailabilityCandidate } from "@/domain/page-metadata";
-import { clearPreviewImageFailed } from "@/domain/preview-image-cache";
+import { clearPreviewImageFailed, shouldAutoRefreshPreviewImage } from "@/domain/preview-image-cache";
 import { changedSyncFields } from "@/domain/sync-changes";
 import type {
   AIEnrichment,
@@ -22,12 +22,14 @@ import { logStorageError } from '@/store/bookmarks/helpers';
 import { ensureRepositoryReady } from '@/store/bookmarks/repository-ready';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import {
-  useCallback
+  useCallback,
+  useRef,
 } from "react";
 
 interface Dependencies {
   bookmarksRef: RefObject<Bookmark[] | null>;
   setBookmarks: Dispatch<SetStateAction<Bookmark[] | null>>;
+  resetEpoch: RefObject<number>;
   videoAvailabilityCheckingRef: RefObject<Set<string>>;
   applyBookmarkUpdate: (id: string, patch: Partial<Bookmark>, source?: SyncChangeSource) => void;
   clearAiRetry: (bookmarkId: string) => void;
@@ -51,6 +53,7 @@ interface Dependencies {
 export function useBookmarkEdits({
   bookmarksRef,
   setBookmarks,
+  resetEpoch,
   videoAvailabilityCheckingRef,
   applyBookmarkUpdate,
   clearAiRetry,
@@ -417,5 +420,81 @@ export function useBookmarkEdits({
       clearPendingAiPreviewRefresh,
     ],
   );
-  return { markBookmarkAccessed, checkVideoAvailability, trashBookmark, restoreBookmark, updateBookmarkFields, refreshBookmarkPreview };
+  const attemptedPreviewRecoveriesRef = useRef<Set<string>>(new Set());
+  const previewRecoveryEpochRef = useRef(resetEpoch.current);
+  if (previewRecoveryEpochRef.current !== resetEpoch.current) {
+    attemptedPreviewRecoveriesRef.current.clear();
+    previewRecoveryEpochRef.current = resetEpoch.current;
+  }
+  const recoverExpiredPreviewImage = useCallback(
+    async (id: string, failedUri: string): Promise<void> => {
+      const bookmark = bookmarksRef.current?.find((item) => item.id === id);
+      if (!bookmark || !shouldAutoRefreshPreviewImage(bookmark, failedUri)) {
+        return;
+      }
+      const attemptKey = `${id}\0${failedUri}`;
+      if (attemptedPreviewRecoveriesRef.current.has(attemptKey)) {
+        return;
+      }
+      attemptedPreviewRecoveriesRef.current.add(attemptKey);
+      const epochAtStart = resetEpoch.current;
+      try {
+        const { patch } = await enrichBookmark({
+          ...bookmark,
+          preview_image_url: null,
+        });
+        const freshPreviewUrl =
+          typeof patch.preview_image_url === "string" && patch.preview_image_url.trim()
+            ? patch.preview_image_url
+            : null;
+        if (!freshPreviewUrl || freshPreviewUrl === failedUri) {
+          return;
+        }
+        if (resetEpoch.current !== epochAtStart) {
+          return;
+        }
+        const latest = bookmarksRef.current?.find((item) => item.id === id);
+        if (!latest || latest.preview_image_url !== failedUri) {
+          return;
+        }
+        clearPreviewImageFailed(failedUri);
+        clearPreviewImageFailed(freshPreviewUrl);
+        // Local-only cache repair: do not bump updated_at or enqueue a sync
+        // mutation so generated thumbnail renewal cannot defeat newer cloud edits.
+        const updated: Bookmark = {
+          ...latest,
+          preview_image_url: freshPreviewUrl,
+        };
+        setBookmarks((current) =>
+          current === null
+            ? current
+            : current.map((item) => (item.id === id ? updated : item)),
+        );
+        bookmarksRef.current = bookmarksRef.current
+          ? bookmarksRef.current.map((item) => (item.id === id ? updated : item))
+          : bookmarksRef.current;
+        try {
+          await ensureRepositoryReady();
+          if (resetEpoch.current !== epochAtStart) {
+            return;
+          }
+          await repository.updateBookmark(updated);
+        } catch (error) {
+          logStorageError("preview image recovery", error);
+        }
+      } catch {
+        // Best-effort local recovery; never disrupt rendering.
+      }
+    },
+    [bookmarksRef, resetEpoch, setBookmarks],
+  );
+  return {
+    markBookmarkAccessed,
+    checkVideoAvailability,
+    trashBookmark,
+    restoreBookmark,
+    updateBookmarkFields,
+    refreshBookmarkPreview,
+    recoverExpiredPreviewImage,
+  };
 }
