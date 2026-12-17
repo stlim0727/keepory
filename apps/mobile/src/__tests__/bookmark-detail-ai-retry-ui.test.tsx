@@ -53,6 +53,7 @@ jest.mock('@/store/bookmarks', () => {
       removeTagFromBookmark: async () => null,
       requestAiEnrichment: async () => null,
       refreshBookmarkPreview: async () => null,
+      recoverExpiredPreviewImage: async () => {},
       isRefreshingPreview: () => false,
       isEnriching: () => false,
       isManuallyEnriching: () => false,

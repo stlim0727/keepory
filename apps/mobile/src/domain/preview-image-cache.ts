@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isTikTokUrl } from './tiktok.ts';
 
 export const PREVIEW_IMAGE_RETRY_MS = 60_000;
 export const MAX_AUTOMATIC_PREVIEW_IMAGE_RETRIES = 1;
@@ -151,4 +152,66 @@ export function resetPreviewImageFailuresForTest(): void {
   automaticRetryCounts.clear();
   listeners.clear();
   failureVersion = 0;
+}
+
+function parseAmzDateMs(raw: string | null): number | null {
+  if (!raw) return null;
+  const match = raw.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+  if (!match) return null;
+  const [, y, m, d, hh, mm, ss] = match;
+  return Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss));
+}
+
+/**
+ * Returns true if `uri` carries a signed CDN expiration parameter (`x-expires`,
+ * `Expires`, `X-Amz-Date` + `X-Amz-Expires`, or Meta `oe`) that is already in
+ * the past at `nowMs`.
+ */
+export function isExpiredSignedImageUrl(
+  uri: string | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!uri) return false;
+  try {
+    const parsed = new URL(uri);
+    const params = parsed.searchParams;
+    const xExpires = params.get('x-expires') ?? params.get('Expires') ?? params.get('expires');
+    if (xExpires && /^\d{10,}$/.test(xExpires)) {
+      return Number(xExpires) * 1000 <= nowMs;
+    }
+    const amzDateMs = parseAmzDateMs(params.get('X-Amz-Date'));
+    const amzExpires = params.get('X-Amz-Expires');
+    if (amzDateMs !== null && amzExpires && /^\d+$/.test(amzExpires)) {
+      return amzDateMs + Number(amzExpires) * 1000 <= nowMs;
+    }
+    const oe = params.get('oe');
+    if (oe && /^[0-9a-fA-F]{8}$/.test(oe)) {
+      const expiresSec = Number.parseInt(oe, 16);
+      if (expiresSec >= 1_000_000_000) {
+        return expiresSec * 1000 <= nowMs;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns true when a failed preview image load on a URL bookmark should
+ * automatically re-fetch fresh metadata (e.g. TikTok or other expiring signed
+ * CDN thumbnails), rather than permanently hiding the thumbnail.
+ */
+export function shouldAutoRefreshPreviewImage(
+  bookmark: { url?: string | null; content_type?: string | null; preview_image_url?: string | null } | null | undefined,
+  failedUri: string | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!bookmark?.url || bookmark.content_type === 'image') {
+    return false;
+  }
+  if (!failedUri || failedUri !== bookmark.preview_image_url) {
+    return false;
+  }
+  return isTikTokUrl(bookmark.url) || isExpiredSignedImageUrl(failedUri, nowMs);
 }

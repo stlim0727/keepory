@@ -236,6 +236,8 @@ export interface BookmarksContextValue {
   dismissAiEnrichmentBurstToast: () => void;
   /** Re-fetch generated page preview metadata for a URL bookmark. */
   refreshBookmarkPreview: (bookmarkId: string) => Promise<string | null>;
+  /** Best-effort local recovery when an expiring signed preview image URL fails to load. */
+  recoverExpiredPreviewImage: (bookmarkId: string, failedUri: string) => Promise<void>;
   /** True while a user-initiated preview refresh is in flight for this bookmark. */
   isRefreshingPreview: (bookmarkId: string) => boolean;
   /** True while ANY AI request (auto or manual) is in flight for this bookmark —

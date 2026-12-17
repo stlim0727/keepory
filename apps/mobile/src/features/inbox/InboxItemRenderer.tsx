@@ -71,6 +71,7 @@ interface Props {
   setOpeningBookmarkId: Dispatch<SetStateAction<string | null>>;
   openingBookmarkId: string | null;
   markBookmarkAccessed: (id: string) => void;
+  recoverExpiredPreviewImage?: (id: string, failedUri: string) => void;
   searching: boolean;
   searchTerms: string[];
   selectedIds: Set<string>;
@@ -114,6 +115,7 @@ export function createInboxItemRenderer({
   setOpeningBookmarkId,
   openingBookmarkId,
   markBookmarkAccessed,
+  recoverExpiredPreviewImage,
   searching,
   searchTerms,
   selectedIds,
@@ -493,10 +495,14 @@ export function createInboxItemRenderer({
                 testID="inbox-compact-thumb"
                 uri={thumbUri}
                 style={[styles.compactThumb, { backgroundColor: palette.mutedSurface }]}
-                onError={() => markPreviewImageFailed(thumbUri)}
+                onError={() => {
+                  markPreviewImageFailed(thumbUri);
+                  recoverExpiredPreviewImage?.(item.id, thumbUri);
+                }}
                 onLoad={(event: ImageLoadEvent) => {
                   if (!didPreviewImageLoad(event.nativeEvent)) {
                     markPreviewImageFailed(thumbUri);
+                    recoverExpiredPreviewImage?.(item.id, thumbUri);
                   } else {
                     markPreviewImageLoaded(thumbUri);
                   }
@@ -750,10 +756,14 @@ export function createInboxItemRenderer({
                     testID="inbox-card-preview-image"
                     uri={previewUri}
                     style={styles.cardPreview}
-                    onError={() => markPreviewImageFailed(previewUri)}
+                    onError={() => {
+                      markPreviewImageFailed(previewUri);
+                      recoverExpiredPreviewImage?.(item.id, previewUri);
+                    }}
                     onLoad={(event: ImageLoadEvent) => {
                       if (!didPreviewImageLoad(event.nativeEvent)) {
                         markPreviewImageFailed(previewUri);
+                        recoverExpiredPreviewImage?.(item.id, previewUri);
                       } else {
                         markPreviewImageLoaded(previewUri);
                       }

@@ -120,7 +120,7 @@ export default function BookmarkDetailScreen({
     getBookmarkProcessing, trashBookmark, restoreBookmark, updateBookmarkFields,
     markBookmarkAccessed, checkVideoAvailability, deleteBookmark, collections,
     addTagsToBookmark, removeTagFromBookmark, requestAiEnrichment,
-    refreshBookmarkPreview, isRefreshingPreview, isEnriching, isManuallyEnriching,
+    refreshBookmarkPreview, recoverExpiredPreviewImage, isRefreshingPreview, isEnriching, isManuallyEnriching,
     isAiSuggestionPostponed, isAiSuggestionServerQueued, hadPriorEnrichmentAttempt,
     acceptSuggestedTags, getReviewedSuggestions, markSuggestionsReviewed,
     clearReviewedSuggestions, getDismissedFolderSuggestions, dismissFolderSuggestion,
@@ -1171,10 +1171,14 @@ export default function BookmarkDetailScreen({
           uri={previewUri}
           style={styles.preview}
           resizeMode="cover"
-          onError={() => markPreviewImageFailed(previewUri)}
+          onError={() => {
+            markPreviewImageFailed(previewUri);
+            void recoverExpiredPreviewImage(bookmark.id, previewUri);
+          }}
           onLoad={(event: ImageLoadEvent) => {
             if (!didPreviewImageLoad(event.nativeEvent)) {
               markPreviewImageFailed(previewUri);
+              void recoverExpiredPreviewImage(bookmark.id, previewUri);
             } else {
               markPreviewImageLoaded(previewUri);
             }
@@ -1209,10 +1213,14 @@ export default function BookmarkDetailScreen({
           uri={previewUri}
           style={styles.preview}
           resizeMode="cover"
-          onError={() => markPreviewImageFailed(previewUri)}
+          onError={() => {
+            markPreviewImageFailed(previewUri);
+            void recoverExpiredPreviewImage(bookmark.id, previewUri);
+          }}
           onLoad={(event: ImageLoadEvent) => {
             if (!didPreviewImageLoad(event.nativeEvent)) {
               markPreviewImageFailed(previewUri);
+              void recoverExpiredPreviewImage(bookmark.id, previewUri);
             } else {
               markPreviewImageLoaded(previewUri);
             }
