@@ -1,0 +1,10 @@
+[
+  {
+    "language": "en-US",
+    "text": "- Fixed an Android startup crash introduced in v1.4.5 and restored automatic recovery for expired TikTok and other signed preview thumbnails."
+  },
+  {
+    "language": "ko-KR",
+    "text": "- v1.4.5에서 발생한 Android 앱 시작 오류를 수정하고, 만료된 틱톡(TikTok) 등 미리보기 썸네일을 자동으로 복구하도록 개선했습니다."
+  }
+]
