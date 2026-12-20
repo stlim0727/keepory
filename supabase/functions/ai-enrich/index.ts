@@ -28,6 +28,7 @@ import type { EnrichmentInput, EnrichmentOutput, EnrichmentProvider } from './pr
 import { isGenericCollection, matchSuggestedCollection } from './collection-match.ts';
 import { resolveCallerAuth } from './request-auth.ts';
 import { parseQuotaVerdict, type RateLimitVerdict } from './quota.ts';
+import { selectExistingTags } from './tag-selection.ts';
 import { readJsonObject, RequestBodyError } from '../_shared/http.ts';
 import { isUuid } from './validation.ts';
 import {
@@ -85,6 +86,9 @@ const TRIGGER_SECRET = Deno.env.get('AI_ENRICH_TRIGGER_SECRET') ?? '';
 // would bloat token cost for marginal benefit, and the most-used tags (which
 // lead the list) are the ones worth reusing anyway.
 const MAX_EXISTING_TAGS = 80;
+// Ranked pool loaded per user; the prompt gets MAX_EXISTING_TAGS of these,
+// chosen per bookmark by selectExistingTags so relevant niche tags survive.
+const MAX_TAG_POOL = 2000;
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -301,7 +305,7 @@ async function loadEnrichmentContextForUser(
       }))
       .filter((tag) => tag.name && tag.uses > 0)
       .sort((a, b) => b.uses - a.uses)
-      .slice(0, MAX_EXISTING_TAGS)
+      .slice(0, MAX_TAG_POOL)
       .map((tag) => tag.name);
   }
   return { collections, existingTags, locale: userLocale };
@@ -496,7 +500,11 @@ async function processEnrichmentRow(
     content_type: bookmark.content_type,
     collections: ctx.collections.map((col) => col.name),
     current_collection: currentCollectionName,
-    existing_tags: ctx.existingTags,
+    existing_tags: selectExistingTags(
+      ctx.existingTags,
+      [bookmark.title, bookmark.description, bookmark.notes, bookmark.site_name, bookmark.url],
+      MAX_EXISTING_TAGS,
+    ),
     locale: row.locale ?? ctx.locale ?? undefined,
   };
 
@@ -1108,7 +1116,7 @@ Deno.serve(async (req) => {
         }))
         .filter((tag) => tag.name && tag.uses > 0)
         .sort((a, b) => b.uses - a.uses)
-        .slice(0, MAX_EXISTING_TAGS)
+        .slice(0, MAX_TAG_POOL)
         .map((tag) => tag.name);
     }
 
@@ -1200,7 +1208,17 @@ Deno.serve(async (req) => {
       content_type: overlay(bookmark.content_type, 'content_type') ?? bookmark.content_type,
       collections: collections.map((col) => col.name),
       current_collection: currentCollectionName,
-      existing_tags: existingTags,
+      existing_tags: selectExistingTags(
+        existingTags,
+        [
+          overlay(bookmark.title, 'title'),
+          overlay(bookmark.description, 'description'),
+          overlay(bookmark.notes, 'notes'),
+          overlay(bookmark.site_name, 'site_name'),
+          bookmark.url,
+        ],
+        MAX_EXISTING_TAGS,
+      ),
       locale: resolvedLocale,
     };
 
